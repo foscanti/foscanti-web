@@ -66,3 +66,179 @@ body {
     animation: none;
   }
 }
+
+/* ---------- Holiday Deflector (/holiday) ---------- */
+
+.holiday-stage {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(0, 194, 203, 0.18), transparent 60%),
+    radial-gradient(ellipse at 50% 120%, rgba(200, 16, 46, 0.25), transparent 55%),
+    var(--color-navy);
+}
+
+.snowflake {
+  position: absolute;
+  top: -10px;
+  border-radius: 9999px;
+  background: #ffffff;
+  animation-name: snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes snow-fall {
+  0% {
+    transform: translate3d(0, -10px, 0);
+  }
+  100% {
+    transform: translate3d(var(--drift), 110vh, 0);
+  }
+}
+
+.fairy-lights {
+  position: absolute;
+  inset: 0 0 auto 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 1rem;
+  height: 28px;
+  border-top: 2px solid rgba(255, 255, 255, 0.15);
+}
+
+.fairy-lights .bulb {
+  width: 10px;
+  height: 14px;
+  margin-top: 4px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  animation: bulb-glow 1.4s ease-in-out infinite alternate;
+}
+.fairy-lights .bulb:nth-child(odd) {
+  margin-top: 10px;
+}
+.fairy-lights .bulb[data-c="0"] { background: #c8102e; color: #c8102e; }
+.fairy-lights .bulb[data-c="1"] { background: #fdf6c7; color: #fdf6c7; }
+.fairy-lights .bulb[data-c="2"] { background: #00c2cb; color: #00c2cb; }
+.fairy-lights .bulb[data-c="3"] { background: #3fbf7f; color: #3fbf7f; }
+
+@keyframes bulb-glow {
+  from {
+    opacity: 0.45;
+    box-shadow: 0 0 2px currentColor;
+  }
+  to {
+    opacity: 1;
+    box-shadow: 0 0 12px 2px currentColor;
+  }
+}
+
+.wheel-rim {
+  background: conic-gradient(from 0deg, #c8102e, #fdf6c7, #1f6f4a, #fdf6c7, #c8102e);
+  box-shadow:
+    0 0 0 4px rgba(255, 255, 255, 0.08),
+    0 25px 60px rgba(0, 0, 0, 0.45);
+}
+
+.pointer-pin {
+  transform: rotate(90deg);
+  transform-origin: 50% 32%;
+}
+
+.pointer-tick {
+  animation: pointer-tick 0.12s ease-in-out infinite alternate;
+}
+
+@keyframes pointer-tick {
+  from { transform: rotate(83deg); }
+  to { transform: rotate(97deg); }
+}
+
+.hub-button:not(:disabled) {
+  animation: hub-pulse 2s ease-in-out infinite;
+}
+
+@keyframes hub-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(253, 246, 199, 0.55); }
+  50% { box-shadow: 0 0 0 14px rgba(253, 246, 199, 0); }
+}
+
+.gift-card .ribbon-v,
+.gift-card .ribbon-h {
+  position: absolute;
+  background: rgba(200, 16, 46, 0.08);
+}
+.gift-card .ribbon-v {
+  top: 0;
+  bottom: 0;
+  right: 28px;
+  width: 18px;
+}
+.gift-card .ribbon-h {
+  top: 28px;
+  right: 0;
+  width: 64px;
+  height: 18px;
+}
+
+.reveal {
+  animation: reveal-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes reveal-pop {
+  from { opacity: 0; transform: scale(0.9) translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.sass-stamp {
+  position: absolute;
+  top: -46px;
+  right: -20px;
+  padding: 4px 12px;
+  background: #ffffff;
+  border: 3px solid #c8102e;
+  border-radius: 6px;
+  color: #c8102e;
+  font-size: 0.85rem;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  transform: rotate(-12deg);
+  animation: stamp-slam 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) 0.15s both;
+}
+
+@keyframes stamp-slam {
+  from { opacity: 0; transform: rotate(-12deg) scale(2.6); }
+  to { opacity: 0.9; transform: rotate(-12deg) scale(1); }
+}
+
+.confetti {
+  position: absolute;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  animation: confetti-burst 1.4s cubic-bezier(0.15, 0.8, 0.3, 1) forwards;
+}
+
+@keyframes confetti-burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--dy) + 120px)) rotate(var(--rot));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflake,
+  .fairy-lights .bulb,
+  .hub-button,
+  .pointer-tick,
+  .sass-stamp,
+  .confetti {
+    animation: none !important;
+  }
+  .confetti {
+    display: none;
+  }
+}

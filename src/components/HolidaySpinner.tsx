@@ -3,23 +3,42 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Phrase = {
-  /** Short label printed on the wheel. */
-  label: string;
-  /** The full catch phrase revealed after a spin. */
+  /** The catch phrase, word for word. */
   text: string;
+  /** How the phrase wraps on its slice of the wheel. */
+  lines: string[];
+  /** Font size on the wheel (SVG units). */
+  size: number;
 };
 
 const PHRASES: Phrase[] = [
-  { label: "2027 Problem", text: "That’s a 2027 problem." },
-  { label: "Xmas Cover", text: "Someone else is working over Christmas, right?" },
-  { label: "Started Early", text: "Not today, I’ve started my holiday early." },
-  { label: "Circle Back", text: "We can circle back on that in 2027, remind me then." },
-  { label: "You Problem", text: "Sounds like a you problem?" },
-  { label: "Jan Backlog", text: "Love it. Adding it to the January backlog." },
-  { label: "Ho Ho No", text: "Ho ho… no." },
-  { label: "Out of Office", text: "My out-of-office is already handling this one." },
-  { label: "Mince Pie Mode", text: "I can’t hear you over the mince pies." },
-  { label: "Resolution", text: "Sounds like a New Year’s resolution to me." },
+  { text: "That\u2019s a 2027 problem", lines: ["That\u2019s a", "2027 problem"], size: 8.4 },
+  {
+    text: "Someone else is working over Christmas, right?",
+    lines: ["Someone else is", "working over", "Christmas, right?"],
+    size: 6.4,
+  },
+  {
+    text: "Not today - I\u2019ve started my holiday early.",
+    lines: ["Not today -", "I\u2019ve started my", "holiday early."],
+    size: 6.6,
+  },
+  {
+    text: "We can circle back on that in 2027, remind me then.",
+    lines: ["We can circle back", "on that in 2027,", "remind me then."],
+    size: 5.9,
+  },
+  { text: "Sounds like a you problem?", lines: ["Sounds like", "a you problem?"], size: 7.6 },
+  {
+    text: "I\u2019m putting my out of office on, can you mail that in 5?",
+    lines: ["I\u2019m putting my", "out of office on,", "can you mail", "that in 5?"],
+    size: 6,
+  },
+  {
+    text: "Sorry, I work at Nottingham University - is March OK?",
+    lines: ["Sorry, I work at", "Nottingham", "University -", "is March OK?"],
+    size: 6.2,
+  },
 ];
 
 // Site palette plus two festive accents.
@@ -29,10 +48,12 @@ const SEGMENTS = [
   { fill: "#00c2cb", ink: "#002b7f" }, // teal
   { fill: "#fdf6c7", ink: "#002b7f" }, // cream
   { fill: "#1f6f4a", ink: "#ffffff" }, // pine
+  { fill: "#d39f9f", ink: "#002b7f" }, // rose
+  { fill: "#f2b134", ink: "#002b7f" }, // gold
 ];
 
 const SEG = 360 / PHRASES.length;
-const SPIN_MS = 4800;
+const SPIN_MS = 3800;
 
 function polar(r: number, deg: number) {
   const a = (deg * Math.PI) / 180;
@@ -198,7 +219,7 @@ export default function HolidaySpinner() {
                 className="block h-auto w-full"
                 style={{
                   transform: `rotate(${rotation}deg)`,
-                  transition: `transform ${SPIN_MS}ms cubic-bezier(0.12, 0.72, 0.12, 1)`,
+                  transition: `transform ${SPIN_MS}ms cubic-bezier(0.15, 0.75, 0.2, 1.03)`,
                 }}
                 role="img"
                 aria-label="Catch phrase wheel"
@@ -207,20 +228,26 @@ export default function HolidaySpinner() {
                   const c = SEGMENTS[i % SEGMENTS.length];
                   const mid = (i + 0.5) * SEG;
                   return (
-                    <g key={p.label}>
+                    <g key={p.text}>
                       <path d={slicePath(i)} fill={c.fill} stroke="#ffffff" strokeOpacity="0.35" strokeWidth="0.6" />
                       <g transform={`rotate(${mid - 90})`}>
                         <text
-                          x="88"
-                          y="0"
                           textAnchor="end"
-                          dominantBaseline="central"
                           fill={c.ink}
-                          fontSize="6.4"
-                          fontWeight="700"
-                          letterSpacing="0.2"
+                          fontSize={p.size}
+                          fontWeight="800"
+                          letterSpacing="0.1"
                         >
-                          {p.label}
+                          {p.lines.map((line, li) => (
+                            <tspan
+                              key={li}
+                              x="89"
+                              y={(li - (p.lines.length - 1) / 2) * p.size * 1.15}
+                              dominantBaseline="central"
+                            >
+                              {line}
+                            </tspan>
+                          ))}
                         </text>
                       </g>
                     </g>
@@ -283,8 +310,9 @@ export default function HolidaySpinner() {
                 {result ? (
                   <div key={burst} className="reveal">
                     <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#c8102e]">Your official reply</p>
+                    <span aria-hidden="true" className="sass-stamp">Deflected</span>
                     <blockquote className="mt-4 text-2xl font-bold leading-snug sm:text-3xl">
-                      &ldquo;{result.text}&rdquo;
+                      {result.text}
                     </blockquote>
                     <div className="mt-6 flex flex-wrap gap-3">
                       <button

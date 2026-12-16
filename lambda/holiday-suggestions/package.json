@@ -1,0 +1,14 @@
+{
+  "name": "foscanti-holiday-suggestions-lambda",
+  "version": "1.0.0",
+  "description": "AWS Lambda for Holiday Deflector phrase suggestions: store, approve via signed email links, notify suggester",
+  "main": "index.js",
+  "dependencies": {
+    "nodemailer": "^6.9.7"
+  },
+  "scripts": {
+    "build": "mkdir -p build && cp index.js build/ && cp -r node_modules build/ && cd build && zip -qr ../function.zip . && cd .. && rm -rf build"
+  },
+  "author": "Michael Moss",
+  "license": "MIT"
+}

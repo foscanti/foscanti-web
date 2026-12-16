@@ -48,6 +48,7 @@ jobs:
           ZOHO_HOST: ${{ secrets.ZOHO_HOST }}
           CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
           NEXT_PUBLIC_LAMBDA_ENDPOINT: ${{ secrets.LAMBDA_ENDPOINT }}
+          NEXT_PUBLIC_SUGGESTIONS_ENDPOINT: ${{ secrets.SUGGESTIONS_ENDPOINT }}
         run: npm run build
 
       - name: Configure AWS credentials

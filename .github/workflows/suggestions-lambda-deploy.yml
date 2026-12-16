@@ -1,0 +1,41 @@
+name: Deploy Holiday Suggestions Lambda
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'lambda/holiday-suggestions/**'
+      - '.github/workflows/suggestions-lambda-deploy.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        working-directory: lambda/holiday-suggestions
+        # The AWS SDK v3 ships with the Lambda Node.js runtime, so only nodemailer is bundled.
+        run: npm install --omit=dev
+
+      - name: Build Lambda package
+        working-directory: lambda/holiday-suggestions
+        run: npm run build
+
+      - name: Upload to AWS Lambda
+        working-directory: lambda/holiday-suggestions
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: us-east-1
+        run: |
+          aws lambda update-function-code \
+            --function-name foscanti-holiday-suggestions \
+            --zip-file fileb://function.zip \
+            --region us-east-1

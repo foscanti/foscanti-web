@@ -138,14 +138,18 @@ body {
     0 25px 60px rgba(0, 0, 0, 0.45);
 }
 
+.pointer-pin {
+  transform: rotate(90deg);
+  transform-origin: 50% 32%;
+}
+
 .pointer-tick {
   animation: pointer-tick 0.12s ease-in-out infinite alternate;
-  transform-origin: 50% 20%;
 }
 
 @keyframes pointer-tick {
-  from { transform: translateX(-50%) rotate(-7deg); }
-  to { transform: translateX(-50%) rotate(7deg); }
+  from { transform: rotate(83deg); }
+  to { transform: rotate(97deg); }
 }
 
 .hub-button:not(:disabled) {
@@ -186,9 +190,10 @@ body {
 
 .sass-stamp {
   position: absolute;
-  top: -18px;
-  right: -6px;
+  top: -46px;
+  right: -20px;
   padding: 4px 12px;
+  background: #ffffff;
   border: 3px solid #c8102e;
   border-radius: 6px;
   color: #c8102e;

@@ -34,11 +34,6 @@ const PHRASES: Phrase[] = [
     lines: ["I\u2019m putting my", "out of office on,", "can you mail", "that in 5?"],
     size: 6,
   },
-  {
-    text: "Sorry, I work at Nottingham University - is March OK?",
-    lines: ["Sorry, I work at", "Nottingham", "University -", "is March OK?"],
-    size: 6.2,
-  },
 ];
 
 // Site palette plus two festive accents.
@@ -49,7 +44,6 @@ const SEGMENTS = [
   { fill: "#fdf6c7", ink: "#002b7f" }, // cream
   { fill: "#1f6f4a", ink: "#ffffff" }, // pine
   { fill: "#d39f9f", ink: "#002b7f" }, // rose
-  { fill: "#f2b134", ink: "#002b7f" }, // gold
 ];
 
 const SEG = 360 / PHRASES.length;
@@ -98,7 +92,8 @@ export default function HolidaySpinner() {
 
     const centre = (idx + 0.5) * SEG;
     const jitter = (Math.random() - 0.5) * SEG * 0.6;
-    const target = (((360 - centre + jitter) % 360) + 360) % 360;
+    // The pointer sits at 90deg (3 o'clock), so bring the slice centre there.
+    const target = (((90 - centre + jitter) % 360) + 360) % 360;
     const current = ((rotation % 360) + 360) % 360;
     const delta = ((target - current) + 360) % 360;
     const fullTurns = 5 + Math.floor(Math.random() * 3);
@@ -202,12 +197,14 @@ export default function HolidaySpinner() {
         <div className="mt-10 grid w-full items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           {/* Wheel */}
           <div className="relative mx-auto w-full max-w-[420px]">
-            {/* Pointer */}
-            <div
-              aria-hidden="true"
-              className={`absolute left-1/2 top-[-14px] z-20 -translate-x-1/2 ${spinning ? "pointer-tick" : ""}`}
-            >
-              <svg width="44" height="54" viewBox="0 0 44 54">
+            {/* Pointer at 3 o'clock, so the winning slice reads left to right */}
+            <div aria-hidden="true" className="absolute right-[-12px] sm:right-[-22px] top-1/2 z-20 -translate-y-1/2">
+              <svg
+                width="44"
+                height="54"
+                viewBox="0 0 44 54"
+                className={`pointer-pin ${spinning ? "pointer-tick" : ""}`}
+              >
                 <path d="M22 52 L4 14 A18 18 0 1 1 40 14 Z" fill="#fdf6c7" stroke="#002b7f" strokeWidth="3" />
                 <circle cx="22" cy="17" r="6" fill="#c8102e" />
               </svg>

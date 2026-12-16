@@ -12,7 +12,7 @@ type Phrase = {
 };
 
 const PHRASES: Phrase[] = [
-  { text: "That\u2019s a 2027 problem", lines: ["That\u2019s a", "2027 problem"], size: 8.4 },
+  { text: "That\u2019s a 2027 problem", lines: ["That\u2019s a", "2027 problem"], size: 7.4 },
   {
     text: "Someone else is working over Christmas, right?",
     lines: ["Someone else is", "working over", "Christmas, right?"],
@@ -28,7 +28,7 @@ const PHRASES: Phrase[] = [
     lines: ["We can circle back", "on that in 2027,", "remind me then."],
     size: 5.9,
   },
-  { text: "Sounds like a you problem?", lines: ["Sounds like", "a you problem?"], size: 7.6 },
+  { text: "Sounds like a you problem?", lines: ["Sounds like", "a you problem?"], size: 6.9 },
   {
     text: "I\u2019m putting my out of office on, can you mail that in 5?",
     lines: ["I\u2019m putting my", "out of office on,", "can you mail", "that in 5?"],
@@ -196,9 +196,9 @@ export default function HolidaySpinner() {
 
         <div className="mt-10 grid w-full items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           {/* Wheel */}
-          <div className="relative mx-auto w-full max-w-[420px]">
+          <div className="relative mx-auto w-[86%] max-w-[420px] sm:w-full">
             {/* Pointer at 3 o'clock, so the winning slice reads left to right */}
-            <div aria-hidden="true" className="absolute right-[-12px] sm:right-[-22px] top-1/2 z-20 -translate-y-1/2">
+            <div aria-hidden="true" className="absolute right-[-30px] top-1/2 z-20 -translate-y-1/2">
               <svg
                 width="44"
                 height="54"
@@ -238,7 +238,7 @@ export default function HolidaySpinner() {
                           {p.lines.map((line, li) => (
                             <tspan
                               key={li}
-                              x="89"
+                              x="85"
                               y={(li - (p.lines.length - 1) / 2) * p.size * 1.15}
                               dominantBaseline="central"
                             >

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import SuggestionsPot from "./SuggestionsPot";
 
 type Phrase = {
   /** The catch phrase, word for word. */
@@ -9,9 +10,14 @@ type Phrase = {
   lines: string[];
   /** Font size on the wheel (SVG units). */
   size: number;
+  /** The mystery slice: reveals a random approved suggestion. */
+  mystery?: boolean;
+  /** Slice colours, overriding the palette. */
+  fill?: string;
+  ink?: string;
 };
 
-const PHRASES: Phrase[] = [
+const BASE_PHRASES: Phrase[] = [
   { text: "That\u2019s a 2027 problem", lines: ["That\u2019s a", "2027 problem"], size: 8.4 },
   {
     text: "Someone else is working over Christmas, right?",
@@ -52,7 +58,16 @@ const SEGMENTS = [
   { fill: "#f2b134", ink: "#002b7f" }, // gold
 ];
 
-const SEG = 360 / PHRASES.length;
+const MYSTERY: Phrase = {
+  text: "Mystery gift",
+  lines: ["\uD83C\uDF81 Mystery", "gift"],
+  size: 8,
+  mystery: true,
+  fill: "#ffffff",
+  ink: "#c8102e",
+};
+
+const SUGGESTIONS_ENDPOINT = (process.env.NEXT_PUBLIC_SUGGESTIONS_ENDPOINT || "").replace(/\/$/, "");
 const SPIN_MS = 3800;
 
 function polar(r: number, deg: number) {
@@ -60,9 +75,9 @@ function polar(r: number, deg: number) {
   return { x: r * Math.sin(a), y: -r * Math.cos(a) };
 }
 
-function slicePath(i: number, r = 96) {
-  const s = polar(r, i * SEG);
-  const e = polar(r, (i + 1) * SEG);
+function slicePath(i: number, seg: number, r = 96) {
+  const s = polar(r, i * seg);
+  const e = polar(r, (i + 1) * seg);
   return `M0 0 L${s.x.toFixed(3)} ${s.y.toFixed(3)} A${r} ${r} 0 0 1 ${e.x.toFixed(3)} ${e.y.toFixed(3)} Z`;
 }
 
@@ -77,7 +92,26 @@ const CONFETTI_COLORS = ["#00c2cb", "#c8102e", "#fdf6c7", "#1f6f4a", "#d39f9f", 
 export default function HolidaySpinner() {
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
-  const [result, setResult] = useState<Phrase | null>(null);
+  const [result, setResult] = useState<{ text: string; mystery: boolean } | null>(null);
+  const [community, setCommunity] = useState<string[]>([]);
+
+  // Approved suggestions from the pot. The mystery slice only appears once there are some.
+  useEffect(() => {
+    if (!SUGGESTIONS_ENDPOINT) return;
+    let cancelled = false;
+    fetch(`${SUGGESTIONS_ENDPOINT}/phrases`)
+      .then((r) => (r.ok ? r.json() : { phrases: [] }))
+      .then((d: { phrases?: { text: string }[] }) => {
+        if (!cancelled) setCommunity((d.phrases || []).map((p) => p.text));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const PHRASES = useMemo(() => (community.length ? [...BASE_PHRASES, MYSTERY] : BASE_PHRASES), [community]);
+  const SEG = 360 / PHRASES.length;
   const [burst, setBurst] = useState(0);
   const [copied, setCopied] = useState(false);
   const [spins, setSpins] = useState(0);
@@ -110,11 +144,16 @@ export default function HolidaySpinner() {
 
     timer.current = setTimeout(() => {
       setSpinning(false);
-      setResult(PHRASES[idx]);
+      const landed = PHRASES[idx];
+      setResult(
+        landed.mystery
+          ? { text: community[Math.floor(Math.random() * community.length)], mystery: true }
+          : { text: landed.text, mystery: false },
+      );
       setBurst((b) => b + 1);
       setSpins((s) => s + 1);
     }, SPIN_MS);
-  }, [rotation, spinning]);
+  }, [rotation, spinning, PHRASES, SEG, community]);
 
   const copy = useCallback(async () => {
     if (!result) return;
@@ -225,11 +264,12 @@ export default function HolidaySpinner() {
                 aria-label="Catch phrase wheel"
               >
                 {PHRASES.map((p, i) => {
-                  const c = SEGMENTS[i % SEGMENTS.length];
+                  const pal = SEGMENTS[i % SEGMENTS.length];
+                  const c = { fill: p.fill ?? pal.fill, ink: p.ink ?? pal.ink };
                   const mid = (i + 0.5) * SEG;
                   return (
                     <g key={p.text}>
-                      <path d={slicePath(i)} fill={c.fill} stroke="#ffffff" strokeOpacity="0.35" strokeWidth="0.6" />
+                      <path d={slicePath(i, SEG)} fill={c.fill} stroke="#ffffff" strokeOpacity="0.35" strokeWidth="0.6" />
                       <g transform={`rotate(${mid - 90})`}>
                         <text
                           textAnchor="end"
@@ -309,7 +349,9 @@ export default function HolidaySpinner() {
               <div className="relative pr-8">
                 {result ? (
                   <div key={burst} className="reveal">
-                    <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#c8102e]">Your official reply</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#c8102e]">
+                      {result.mystery ? "Mystery gift from the suggestions pot" : "Your official reply"}
+                    </p>
                     <span aria-hidden="true" className="sass-stamp">Deflected</span>
                     <blockquote className="mt-4 text-2xl font-bold leading-snug sm:text-3xl">
                       {result.text}
@@ -351,6 +393,7 @@ export default function HolidaySpinner() {
             </p>
           </div>
         </div>
+        <SuggestionsPot endpoint={SUGGESTIONS_ENDPOINT} />
       </div>
     </section>
   );

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slide to 2048</title>
+<meta name="description" content="Slide matching tiles together to reach 2048. Play on a 4x4, 5x5 or 6x6 grid, online or offline.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="2048">
+<meta name="theme-color" content="#ff7656" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2b0a14" media="(prefers-color-scheme: dark)">
+<style>
+@font-face{font-family:Rubik;src:url(rubik.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#ff7656,#2b0a14);--ink:light-dark(#2b0710,#ffe9df);--board:light-dark(#4a1320,#54172a);--cell:light-dark(#631f30,#6d2439);--btn:light-dark(#2b0710,#ffe9df);--btnink:light-dark(#fff1e8,#2b0710)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2{margin:0;font-weight:800;line-height:1.05;letter-spacing:-.02em}
+p{margin:0}
+button{font:inherit;font-weight:800;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:12px;padding:0 16px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+.solid{background:var(--btn);color:var(--btnink)}
+.line{background:none;box-shadow:inset 0 0 0 2px var(--ink)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#start{min-height:100%;max-width:900px;margin:auto;padding:28px 20px;display:flex;flex-direction:column;justify-content:center;gap:24px}
+#start h1{font-size:clamp(38px,9vw,52px)}
+#start p{max-width:46ch;margin-top:10px}
+#sizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,3vw,24px)}
+#sizes button{padding:0;background:none;border-radius:16px;text-align:center}
+.mini{display:grid;gap:4%;aspect-ratio:1;background:var(--board);padding:8%;border-radius:16px;box-shadow:0 8px 0 #0003;transition:transform .15s}
+#sizes button:hover .mini{transform:translateY(-4px)}
+.mini i{border-radius:22%;background:var(--cell)}
+#sizes b{display:block;font-size:clamp(20px,5vw,28px);margin-top:18px;line-height:1.1}
+#sizes small{display:block;font-size:14px;font-weight:500;min-height:2.9em}
+</style>
+<main id="start">
+  <div>
+    <h1>Slide to 2048</h1>
+    <p>Slide the tiles. Matching neighbours join and double. Pick a grid to start.</p>
+  </div>
+  <div id="sizes"></div>
+  <small id="offline" hidden>Ready to play offline.</small>
+</main>
+
+<style>
+#game{height:100%;min-height:480px;max-width:620px;margin:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+#top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#top h2{font-size:32px}
+#top dl{display:flex;gap:20px;margin:0;text-align:right}
+#top dt{font-size:14px}
+#top dd{margin:0;font-size:24px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+#stage{flex:1;min-height:260px;container-type:size;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+#board{--g:2.2cqw;position:relative;width:min(100cqw,100cqh);aspect-ratio:1;background:var(--board);border-radius:20px;box-shadow:0 6px 0 #0003}
+#board:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#field{position:absolute;inset:3%;container-type:inline-size}
+#field>*{position:absolute;left:0;top:0;width:calc((100% - (var(--n) - 1)*var(--g))/var(--n));height:calc((100% - (var(--n) - 1)*var(--g))/var(--n));transform:translate(calc(var(--c)*(100% + var(--g))),calc(var(--r)*(100% + var(--g))))}
+#field i{background:var(--cell);border-radius:calc(20cqw/var(--n))}
+.tile{transition:transform .11s ease-out;z-index:2}
+.tile.ghost{z-index:1}
+.tile span{display:grid;place-items:center;height:100%;border-radius:calc(20cqw/var(--n));font-weight:800;line-height:1;letter-spacing:-.03em;font-size:calc(100cqw/var(--n)*var(--k));background:linear-gradient(#fff5,#fff0 45%) var(--t);color:var(--tk);box-shadow:inset 0 calc(-6cqw/var(--n)) 0 #0000002b,inset 0 calc(2cqw/var(--n)) 0 #fff7}
+.tile.goal span{box-shadow:inset 0 calc(-6cqw/var(--n)) 0 #0000002b,0 0 0 calc(4cqw/var(--n)) #fff}
+.tile.new span{animation:grow .16s .09s ease-out backwards}
+.tile.join span{animation:pop .2s .09s ease-out backwards}
+@keyframes grow{from{transform:scale(0)}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}55%{transform:scale(1.13);opacity:1}}
+#over{position:absolute;inset:0;z-index:5;border-radius:20px;background:#2b0710e6;color:#fff1e8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;animation:fade .3s .3s backwards}
+@keyframes fade{from{opacity:0}}
+#over h2{font-size:clamp(32px,9vw,46px)}
+#over div{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#over .solid{background:#ffe14a;color:#2b0710}#over .line{box-shadow:inset 0 0 0 2px #fff1e8}
+#bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#bar button{padding:0 6px}
+#hint{text-align:center;font-size:14px}
+</style>
+<main id="game" hidden>
+  <div id="top">
+    <h2 id="label">4×4</h2>
+    <dl><div><dt>Score</dt><dd id="score">0</dd></div><div><dt>Best</dt><dd id="best">0</dd></div></dl>
+  </div>
+  <div id="stage">
+    <div id="board" tabindex="0" role="group" aria-label="Game board. Use arrow keys to slide.">
+      <div id="field"></div>
+      <div id="over" hidden>
+        <h2 id="oh"></h2><p id="op"></p>
+        <div><button class="solid" id="oa">Keep going</button><button class="line" id="ob">New game</button></div>
+      </div>
+    </div>
+  </div>
+  <div id="bar">
+    <button class="line" id="size">Grid size</button>
+    <button class="solid" id="fresh">New game</button>
+  </div>
+  <p id="hint">Swipe the board, or use arrow keys or WASD.</p>
+  <p class="sr" id="say" aria-live="polite"></p>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i), D='#2b0710', KEY='slide2048';
+const COL={2:['#fff1e0',D],4:['#ffd9a0',D],8:['#ffb63f',D],16:['#ff8a3a',D],32:['#ff8fb4',D],64:['#f0609c',D],128:['#8fe0ec',D],256:['#45b8e6',D],512:['#2a6fd0','#fff'],1024:['#2743b0','#fff'],2048:['#ffe14a',D]};
+const col=v=>COL[v]||['#14795f','#fff'];
+const K=[0,.46,.44,.36,.29,.23,.19];
+const DIRS={left:[0,-1],right:[0,1],up:[-1,0],down:[1,0]};
+
+// games[n] = {tiles:[{id,v,r,c}], score, won}
+let S={n:4,playing:false,games:{},best:{}}, uid=1, els=new Map(), sweep=0;
+
+function valid(d){
+  if(!d||typeof d!=='object'||!d.games)return false;
+  return [4,5,6].includes(d.n);
+}
+function load(d){
+  if(!valid(d)){try{d=JSON.parse(localStorage.getItem(KEY))}catch{d=null}}
+  if(valid(d))S={n:d.n,playing:!!d.playing,games:d.games,best:d.best||{}};
+  for(const g of Object.values(S.games)){delete g.past;for(const t of g.tiles)uid=Math.max(uid,t.id+1)}
+}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+
+function spawn(g,n,v){
+  const used=new Set(g.tiles.map(t=>t.r*n+t.c)),free=[];
+  for(let i=0;i<n*n;i++)if(!used.has(i))free.push(i);
+  if(!free.length)return;
+  const i=free[Math.random()*free.length|0];
+  g.tiles.push({id:uid++,v:v||(Math.random()<.9?2:4),r:i/n|0,c:i%n});
+}
+function deal(n){
+  const g={tiles:[],score:0,won:false};
+  spawn(g,n,2);spawn(g,n,4);
+  return g;
+}
+// Work from the edge being slid toward, so the pair nearest that edge joins first.
+// A tile made by joining cannot join again in the same slide.
+function slide(tiles,n,dir){
+  const [dr,dc]=DIRS[dir],out=[],ghosts=[];let gain=0,moved=false,top=0;
+  for(let line=0;line<n;line++){
+    const row=tiles.filter(t=>(dr?t.c:t.r)===line).sort((a,b)=>dr?(b.r-a.r)*dr:(b.c-a.c)*dc);
+    let last=null,slot=0;
+    const at=s=>{const p=dr+dc>0?n-1-s:s;return dr?{r:p,c:line}:{r:line,c:p}};
+    for(const t of row){
+      if(last&&!last.join&&last.v===t.v){
+        const p={r:last.r,c:last.c},v=t.v*2;
+        ghosts.push({...last},{...t,...p});
+        out[out.indexOf(last)]=last={id:uid++,v,...p,join:true};
+        gain+=v;top=Math.max(top,v);moved=true;
+      }else{
+        const p=at(slot++);
+        if(p.r!==t.r||p.c!==t.c)moved=true;
+        out.push(last={id:t.id,v:t.v,...p});
+      }
+    }
+  }
+  return {tiles:out,ghosts,gain,moved,top};
+}
+const stuck=(tiles,n)=>tiles.length===n*n&&!Object.keys(DIRS).some(d=>slide(tiles,n,d).moved);
+const strip=ts=>ts.map(({id,v,r,c})=>({id,v,r,c}));
+
+function draw(ghosts=[]){
+  const g=S.games[S.n];
+  clearTimeout(sweep);
+  const keep=new Set([...g.tiles,...ghosts].map(t=>t.id));
+  for(const [id,e] of els)if(!keep.has(id)){e.remove();els.delete(id)}
+  const put=(t,ghost)=>{
+    let e=els.get(t.id);
+    if(!e){
+      e=document.createElement('div');
+      const s=document.createElement('span'),[a,b]=col(t.v);
+      s.textContent=t.v;e.append(s);
+      e.className='tile '+(t.join?'join':'new')+(t.v===2048?' goal':'');
+      e.style.cssText=`--t:${a};--tk:${b};--k:${K[Math.min(6,String(t.v).length)]}`;
+      els.set(t.id,e);$('field').append(e);
+    }
+    e.classList.toggle('ghost',!!ghost);
+    e.style.setProperty('--r',t.r);e.style.setProperty('--c',t.c);
+  };
+  ghosts.forEach(t=>put(t,true));g.tiles.forEach(t=>put(t));
+  if(ghosts.length)sweep=setTimeout(()=>ghosts.forEach(t=>{els.get(t.id)?.remove();els.delete(t.id)}),130);
+  g.tiles=strip(g.tiles);
+  S.best[S.n]=Math.max(S.best[S.n]||0,g.score);
+  $('score').textContent=g.score.toLocaleString();
+  $('best').textContent=S.best[S.n].toLocaleString();
+  const lost=stuck(g.tiles,S.n),win=g.won==='show';
+  $('over').hidden=!(lost||win);$('oa').hidden=!win;calm();
+  if(win){$('oh').textContent='You made 2048!';$('op').textContent='Score '+g.score.toLocaleString()}
+  else if(lost){$('oh').textContent='No moves left';$('op').textContent='Score '+g.score.toLocaleString()+', top tile '+Math.max(...g.tiles.map(t=>t.v))}
+  if(win||lost)$('say').textContent=$('oh').textContent;
+  save();
+}
+
+function move(dir){
+  const g=S.games[S.n];
+  if(!S.playing||!$('over').hidden)return;
+  const m=slide(g.tiles,S.n,dir);
+  if(!m.moved)return;
+  g.tiles=m.tiles;g.score+=m.gain;
+  if(m.top>=2048&&!g.won)g.won='show';
+  spawn(g,S.n);
+  if(m.gain)$('say').textContent='Score '+g.score;
+  draw(m.ghosts);
+}
+function fresh(){S.games[S.n]=deal(S.n);draw()}
+// New game wipes the board for good, so it takes a second tap mid-game.
+let armed=0;
+function calm(){clearTimeout(armed);armed=0;$('fresh').textContent='New game'}
+function ask(){
+  if(armed||!S.games[S.n].score||!$('over').hidden)return fresh();
+  $('fresh').textContent='Tap again to restart';armed=setTimeout(calm,3000);
+}
+function play(n){
+  S.n=n;S.playing=true;S.games[n]||=deal(n);
+  els.clear();
+  $('field').style.setProperty('--n',n);
+  $('field').innerHTML=Array.from({length:n*n},(_,i)=>`<i style="--r:${i/n|0};--c:${i%n}"></i>`).join('');
+  $('label').textContent=n+'×'+n;
+  $('start').hidden=true;$('game').hidden=false;
+  draw();$('board').focus({preventScroll:true});
+}
+function menu(){
+  S.playing=false;save();
+  const deco={4:{1:32,6:128,8:8,13:2048},5:{2:64,6:256,13:16,15:1024,23:4},6:{1:8,9:512,14:32,19:2048,28:128,34:2}};
+  $('sizes').innerHTML=[4,5,6].map(n=>{
+    const g=S.games[n],live=g&&g.score>0;
+    return `<button data-n="${n}"><span class="mini" style="grid-template-columns:repeat(${n},1fr)">${Array.from({length:n*n},(_,i)=>`<i${deco[n][i]?` style="background:${col(deco[n][i])[0]}"`:''}></i>`).join('')}</span><b>${n}×${n}</b><small>${live?'Resume at '+Number(g.score).toLocaleString():{4:'Classic, tight',5:'Room to plan',6:'Long and roomy'}[n]}</small></button>`}).join('');
+  $('game').hidden=true;$('start').hidden=false;
+}
+
+$('sizes').onclick=e=>{const b=e.target.closest('button');if(b)play(+b.dataset.n)};
+$('size').onclick=menu;$('fresh').onclick=ask;$('ob').onclick=fresh;
+$('oa').onclick=()=>{S.games[S.n].won=true;draw()};
+
+const KEYS={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',a:'left',d:'right',w:'up',s:'down'};
+addEventListener('keydown',e=>{
+  const d=KEYS[e.key]||KEYS[e.key.toLowerCase()];
+  if(!d||!S.playing||e.ctrlKey||e.metaKey||e.altKey)return;
+  e.preventDefault();move(d);
+});
+let from=null;
+$('stage').addEventListener('pointerdown',e=>{if(e.isPrimary&&!e.target.closest('button'))from=[e.clientX,e.clientY]});
+addEventListener('pointermove',e=>{
+  if(!from||!e.isPrimary)return;
+  const x=e.clientX-from[0],y=e.clientY-from[1];
+  if(Math.max(Math.abs(x),Math.abs(y))<24)return;
+  from=null;
+  move(Math.abs(x)>Math.abs(y)?(x>0?'right':'left'):(y>0?'down':'up'));
+});
+for(const t of ['pointerup','pointercancel'])addEventListener(t,()=>from=null);
+
+load();S.playing?play(S.n):menu();
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.serviceWorker.ready.then(()=>$('offline').hidden=false);
+}
+}
+</script>
+</body>
+</html>
